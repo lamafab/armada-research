@@ -1,11 +1,15 @@
 {
-  "name": "Armada & Nitro Study Workspace (Node 22 + Foundry + Rust)",
-  "image": "mcr.microsoft.com/devcontainers/typescript-node:22-bookworm",
+  "name": "Armada & Nitro Study Workspace (Node 22 + Foundry + Rust + Lean 4)",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
   "features": {
     "ghcr.io/devcontainers/features/rust:1": {
       "version": "1.86.0"
     }
   },
+  "remoteUser": "node",
   "remoteEnv": {
     "PATH": "${containerEnv:PATH}:/home/node/.foundry/bin"
   },
@@ -18,13 +22,19 @@
       "label": "armada-client apps/web"
     }
   },
-  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends libsqlite3-dev pkg-config build-essential && curl -L https://foundry.paradigm.xyz | bash && /home/node/.foundry/bin/foundryup && chmod +x scripts/setup.sh",
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
   "customizations": {
     "vscode": {
       "extensions": [
         "NomicFoundation.hardhat-solidity",
-        "rust-lang.rust-analyzer"
-      ]
+        "rust-lang.rust-analyzer",
+        "leanprover.lean4"
+      ],
+      "settings": {
+        "lean4.serverEnv": {
+          "PATH": "${containerEnv:PATH}"
+        }
+      }
     }
   }
 }
