@@ -2,10 +2,19 @@
 set -euo pipefail
 
 # Bootstrap sibling Armada repositories into the current workspace root.
-# Note: armada-nitro and armada-client currently track the temporary `integrated` branch.
+# Note: All AFDudley/* repos use `integrated` as the canonical branch going forward.
 
 ARMADA_POC_URL="${ARMADA_POC_URL:-https://github.com/ship-armada/armada-poc.git}"
 ARMADA_POC_BRANCH="${ARMADA_POC_BRANCH:-}"
+
+ARMADA_LEAN_URL="${ARMADA_LEAN_URL:-https://github.com/AFDudley/armada-lean.git}"
+ARMADA_LEAN_BRANCH="${ARMADA_LEAN_BRANCH:-integrated}"
+
+ARMADA_CHARTER_URL="${ARMADA_CHARTER_URL:-https://github.com/AFDudley/armada-charter.git}"
+ARMADA_CHARTER_BRANCH="${ARMADA_CHARTER_BRANCH:-integrated}"
+
+ARMADA_LACONIC_MONO_URL="${ARMADA_LACONIC_MONO_URL:-https://github.com/AFDudley/armada-laconic-mono.git}"
+ARMADA_LACONIC_MONO_BRANCH="${ARMADA_LACONIC_MONO_BRANCH:-integrated}"
 
 ARMADA_NITRO_URL="${ARMADA_NITRO_URL:-https://github.com/AFDudley/armada-nitro.git}"
 ARMADA_NITRO_BRANCH="${ARMADA_NITRO_BRANCH:-integrated}"
@@ -37,9 +46,12 @@ clone_or_note() {
   git clone "${args[@]}" "$url" "$dir"
 }
 
-clone_or_note "armada-poc"    "$ARMADA_POC_URL"    "$ARMADA_POC_BRANCH"    "false"
-clone_or_note "armada-nitro"  "$ARMADA_NITRO_URL"  "$ARMADA_NITRO_BRANCH"  "true"
-clone_or_note "armada-client" "$ARMADA_CLIENT_URL" "$ARMADA_CLIENT_BRANCH" "false"
+clone_or_note "armada-poc"          "$ARMADA_POC_URL"          "$ARMADA_POC_BRANCH"          "false"
+clone_or_note "armada-lean"         "$ARMADA_LEAN_URL"         "$ARMADA_LEAN_BRANCH"         "false"
+clone_or_note "armada-charter"      "$ARMADA_CHARTER_URL"      "$ARMADA_CHARTER_BRANCH"      "false"
+clone_or_note "armada-laconic-mono" "$ARMADA_LACONIC_MONO_URL" "$ARMADA_LACONIC_MONO_BRANCH" "false"
+clone_or_note "armada-nitro"        "$ARMADA_NITRO_URL"        "$ARMADA_NITRO_BRANCH"        "true"
+clone_or_note "armada-client"       "$ARMADA_CLIENT_URL"       "$ARMADA_CLIENT_BRANCH"       "false"
 
 if [ -d "armada-nitro/.git" ]; then
   echo "[submodules] ensuring armada-nitro submodules are initialized..."
@@ -48,7 +60,7 @@ fi
 
 echo ""
 echo "=== Toolchain Check ==="
-for cmd in node npm forge anvil cargo python3; do
+for cmd in node npm forge anvil cargo python3 lean lake solc; do
   printf "  %-10s: " "$cmd"
   command -v "$cmd" 2>/dev/null || echo "missing"
 done

@@ -1,5 +1,8 @@
 # Sibling repositories (managed independently via scripts/setup.sh)
 armada-poc/
+armada-lean/
+armada-charter/
+armada-laconic-mono/
 armada-nitro/
 armada-client/
 

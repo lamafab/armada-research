@@ -1,6 +1,6 @@
 # Protocol Reference & Lookup Map
 
-Companion reference to [`../AGENTS.md`](../AGENTS.md) for architecture diagrams, LaTeX notation, and line-level code lookups across the sibling repositories (`armada-poc/`, `armada-nitro/`, `armada-client/`).
+Companion reference to [`../AGENTS.md`](../AGENTS.md) for architecture diagrams, LaTeX notation, and line-level code lookups across the sibling repositories (`armada-poc/`, `armada-lean/`, `armada-charter/`, `armada-laconic-mono/`, `armada-nitro/`, `armada-client/`).
 
 ---
 
@@ -45,6 +45,22 @@ Companion reference to [`../AGENTS.md`](../AGENTS.md) for architecture diagrams,
 - **ABI structs (`CommitmentPreimage`, `ShieldRequest`, `BoundParams`, `Transaction`):** `armada-poc/contracts/privacy-pool/types/PoolTypes.sol:L68-L125`
 - **Direct yield adapter (`lendAndShield` & `redeemAndShield`):** `armada-poc/contracts/yield/ArmadaYieldAdapter.sol:L178-L338`
 - **Gasless relayed shield (`EIP-2612` + `EIP-712`):** `armada-poc/contracts/GaslessShieldWrapper.sol:L16-L89`
+
+### Formal Verification & Charter Layer (`armada-lean`, `armada-charter`, `armada-laconic-mono`)
+- **Abstract shielded-pool & circuit proofs (`armada-lean`):**
+  - Root module & theorem index: `armada-lean/ArmadaLean.lean`, `armada-lean/README.md`
+  - Symbolic Poseidon/Keccak & field math: `armada-lean/ArmadaLean/Poseidon.lean`, `armada-lean/ArmadaLean/Field.lean`
+  - Circuit soundness (`Transact` & `TransactOwned`): `armada-lean/ArmadaLean/RangeCheck.lean`, `armada-lean/ArmadaLean/ValueConservation.lean`, `armada-lean/ArmadaLean/Nullifier.lean`, `armada-lean/ArmadaLean/Merkle.lean`, `armada-lean/ArmadaLean/Transact.lean`, `armada-lean/ArmadaLean/TransactOwned.lean`
+  - Pool safety, owned notes, fee & yield vault: `armada-lean/ArmadaLean/Pool.lean`, `armada-lean/ArmadaLean/PoolOwned.lean`, `armada-lean/ArmadaLean/PoolSafety.lean`, `armada-lean/ArmadaLean/Fee.lean`, `armada-lean/ArmadaLean/Yield/Vault.lean`
+  - Nitro channels, FROST custodian & composed adjudicator: `armada-lean/ArmadaLean/Nitro/Adjudicator.lean`, `armada-lean/ArmadaLean/Nitro/Safety.lean`, `armada-lean/ArmadaLean/Nitro/Liveness.lean`, `armada-lean/ArmadaLean/HubCustodian.lean`, `armada-lean/ArmadaLean/ArmadaNitro.lean`
+- **Charter Lean 4 DSL (`armada-charter`, synced into `armada-laconic-mono/armada-charter/`):**
+  - `Contract` monad, `SolAst` printer, `contract`/`machine`/`implements ... via` commands: `armada-charter/Charter/Contract.lean`, `armada-charter/Charter/Sol.lean`, `armada-charter/Charter/Command.lean`, `armada-charter/Charter/Machine.lean`, `armada-charter/Charter/Implements.lean`
+- **Concrete Charter contracts, gluing refinements & Blanc bytecode proofs (`armada-laconic-mono/armada-sol/`):**
+  - Shielded pool: `armada-laconic-mono/armada-sol/ArmadaSol/PoolContract.lean`, `PoolMachine.lean`, `PoolInvariant.lean`, `PoolGlue.lean`, `Bytecode/Pool/`
+  - FROST hub custodian: `armada-laconic-mono/armada-sol/ArmadaSol/HubCustodianContract.lean`, `HubCustodianMachine.lean`, `HubCustodianGlue.lean`, `Bytecode/HubCustodian/`
+  - ConsensusApp & Adjudicator: `armada-laconic-mono/armada-sol/ArmadaSol/ConsensusAppContract.lean`, `AdjudicatorContract.lean`, `AdjudicatorMachine.lean`, `AdjudicatorGlue.lean`, `Bytecode/Adjudicator/`
+  - Additional L2 / app contracts (Mathlib-free Charter): `armada-laconic-mono/armada-sol/ArmadaSol/{BondApp,NameApp,RootChain,DailyAggregator,SlashingArbiter,AuthorityAuction}{Contract,Machine}.lean`
+  - Emitted Solidity artifacts & roadmap: `armada-laconic-mono/armada-sol/out/`, `armada-laconic-mono/docs/plan.md`
 
 ### Nitro State-Channel & Charter Layer (`armada-nitro` & `armada-client`)
 - **Feature & live PoS test status matrix:** `armada-nitro/docs/FEATURE_TEST_STATUS.md`
