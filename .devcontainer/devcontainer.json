@@ -1,0 +1,30 @@
+{
+  "name": "Armada & Nitro Study Workspace (Node 22 + Foundry + Rust)",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/rust:1": {
+      "version": "1.86.0"
+    }
+  },
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:/home/node/.foundry/bin"
+  },
+  "forwardPorts": [8080, 8090],
+  "portsAttributes": {
+    "8080": {
+      "label": "armada-daemon"
+    },
+    "8090": {
+      "label": "armada-client apps/web"
+    }
+  },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends libsqlite3-dev pkg-config build-essential && curl -L https://foundry.paradigm.xyz | bash && /home/node/.foundry/bin/foundryup && chmod +x scripts/setup.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "NomicFoundation.hardhat-solidity",
+        "rust-lang.rust-analyzer"
+      ]
+    }
+  }
+}

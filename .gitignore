@@ -1,0 +1,11 @@
+# Sibling repositories (managed independently via scripts/setup.sh)
+armada-poc/
+armada-nitro/
+armada-client/
+
+# Local runtime & OS files
+data/
+.DS_Store
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
