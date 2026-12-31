@@ -1,19 +1,20 @@
 # Armada & Nitro Workspace
 
-A personal study and experimentation workspace bringing the six Armada repositories together as sibling directories, with a ready-to-use Dev Container (**Node 22 + Foundry + Rust + Lean 4 + SQLite**) and `Makefile` shortcuts.
+A personal study and experimentation workspace bringing the seven Armada repositories together as sibling directories, with a ready-to-use Dev Container (**Node 22 + Foundry + Rust + Lean 4 + SQLite**) and `Makefile` shortcuts.
 
 ## Repositories
 
 | Directory | Role | Branch |
 |---|---|---|
-| `armada-poc/` | Original Solidity `PrivacyPool`, Circom circuits (`Transact.circom`), and Hardhat POC tests | `main` |
+| `armada-poc/` | Original Solidity `PrivacyPool`, legacy Circom circuits (`Transact.circom`), and Hardhat POC tests | `main` |
+| `armada-circuits/` | Production Groth16 BN254 Circom circuits (`Transact`, `TransactOwned`, `Ledger`, game templates) and ceremony tooling | `integrated` |
 | `armada-lean/` | Abstract Lean 4.35 + Mathlib protocol specs and security proofs | `integrated` |
 | `armada-charter/` | Standalone Charter Lean 4.35 DSL (Mathlib-free) | `integrated` |
 | `armada-laconic-mono/` | Charter contracts (`armada-sol/`), Blanc EVM bytecode proofs, and Lean tool subtrees | `integrated` |
 | `armada-nitro/` | Vendored Charter settlement stack (`PoolSol`, `AdjudicatorSol`, `HubCustodianSol` w/ 2-of-3 FROST, `ConsensusAppSol`) + Foundry tests + PoS fixturenet | `integrated` |
 | `armada-client/` | Production Lean 4 -> Rust client, standalone `armada-daemon`, `rust-watcher`, and browser/mobile UIs | `integrated` |
 
-*(The six repos are git-ignored here so each keeps its own clean Git history. All five `AFDudley/*` repos use `integrated` as their canonical branch.)*
+*(The seven repos are git-ignored here so each keeps its own clean Git history. All six `AFDudley/*` repos use `integrated` as their canonical branch.)*
 
 ## Quickstart
 

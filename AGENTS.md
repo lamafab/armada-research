@@ -5,7 +5,7 @@
 This umbrella repository is a **personal R&D, study, and experimentation workspace** for understanding and testing the Armada shielded-pool + Nitro state-channel stack end to end.
 
 Typical work here includes:
-- Studying how formal Lean specifications, Charter DSL compilation, cryptography, circuits, Solidity contracts, and the Rust/TS clients fit together across all six repositories.
+- Studying how formal Lean specifications, Charter DSL compilation, cryptography, circuits, Solidity contracts, and the Rust/TS clients fit together across all seven repositories.
 - Building and refining architecture diagrams and protocol notes (see [`docs/PROTOCOL_MAP.md`](docs/PROTOCOL_MAP.md)).
 - Running fast local tests, inspecting Foundry `-vvvv` call traces, and prototyping changes (e.g., custom Nitro `appDefinition` contracts or test scenarios).
 - Running the local `armada-client` Rust daemon and web UI to observe wallet, watchtower, and relayer behavior.
@@ -16,16 +16,17 @@ This is **not** a single-repo PR workspace for upstream changes unless the user 
 
 ## 2. Repository Layout (Sibling Checkouts)
 
-All six upstream repos are kept as **sibling directories** inside this workspace (ignored by this umbrella repo's `.gitignore` so each repo maintains its own clean Git history):
+All seven upstream repos are kept as **sibling directories** inside this workspace (ignored by this umbrella repo's `.gitignore` so each repo maintains its own clean Git history):
 
 ```text
 <workspace-root>/
 ├── AGENTS.md                 # This file
 ├── Makefile                  # Fast test/trace/daemon shortcuts
 ├── .devcontainer/            # Node 22 + Foundry + Rust + Lean 4 (elan) + SQLite devcontainer
-├── scripts/setup.sh          # Clones/initializes the 6 sibling repos
+├── scripts/setup.sh          # Clones/initializes the sibling repos
 ├── docs/PROTOCOL_MAP.md      # Deep file/line lookup index, LaTeX notation, ECIES layout
-├── armada-poc/               # Original Solidity/Hardhat privacy pool + Circom circuits + TS POC SDK
+├── armada-poc/               # Original Solidity/Hardhat privacy pool + legacy Circom circuits + TS POC SDK
+├── armada-circuits/          # Production Groth16 BN254 Circom circuits (Transact, TransactOwned, Ledger, games; branch: integrated)
 ├── armada-lean/              # Abstract Lean 4.35 + Mathlib protocol specs & security proofs (branch: integrated)
 ├── armada-charter/           # Standalone Charter Lean 4.35 DSL (Mathlib-free; branch: integrated)
 ├── armada-laconic-mono/      # Charter contracts (armada-sol/), Blanc bytecode proofs & Lean tool subtrees (branch: integrated)
@@ -34,9 +35,10 @@ All six upstream repos are kept as **sibling directories** inside this workspace
 ```
 
 ### Canonical Branch Convention (`integrated`)
-> **Important:** Per the Armada author, **`integrated`** is the canonical branch going forward across all five `AFDudley/*` repositories (not `main`). Keep them on `integrated` unless explicitly told otherwise.
+> **Important:** Per the Armada author, **`integrated`** is the canonical branch going forward across all six `AFDudley/*` repositories (not `main`). Keep them on `integrated` unless explicitly told otherwise.
 >
 > - `armada-poc`: `https://github.com/ship-armada/armada-poc.git` (`main`)
+> - `armada-circuits`: `https://github.com/AFDudley/armada-circuits.git` (`-b integrated`)
 > - `armada-lean`: `https://github.com/AFDudley/armada-lean.git` (`-b integrated`)
 > - `armada-charter`: `https://github.com/AFDudley/armada-charter.git` (`-b integrated`)
 > - `armada-laconic-mono`: `https://github.com/AFDudley/armada-laconic-mono.git` (`-b integrated`; note: standalone `armada-sol` is not public yet, and its contracts live in `armada-laconic-mono/armada-sol/`)
@@ -48,8 +50,11 @@ All six upstream repos are kept as **sibling directories** inside this workspace
 ## 3. What Each Repo Does & How They Work Together
 
 ```text
-  armada-poc (original Solidity/Hardhat POC + Circom circuits)
-       │  reference circuits (Transact.circom) & legacy PrivacyPool
+  armada-poc (original Solidity/Hardhat POC + legacy Circom circuits)
+       │  legacy PrivacyPool & reference Transact.circom
+       ▼
+  armada-circuits (production Groth16 BN254 Circom circuits + ceremony scripts)
+       │  Transact.circom + TransactOwned.circom (contract-owned notes) + Ledger / game circuits
        ▼
   armada-lean (abstract Lean 4.35 + Mathlib protocol specs & security proofs)
        │  ┌── armada-charter (standalone Mathlib-free Charter DSL; synced as subtree)
@@ -62,14 +67,19 @@ All six upstream repos are kept as **sibling directories** inside this workspace
        │  alongside real USDC, Aave v3 (waUSDC), Lido; emits deployment manifest
        ▼
   armada-client (production Rust/Web/Mobile client + rust-watcher + optional relayer)
-          consumes armada-nitro's manifest & ABIs; compiles its own Lean 4.35 -> Rust core
+          consumes armada-nitro's manifest & ABIs + circuit artifacts; compiles Lean 4.35 -> Rust core
 ```
 
 ### `armada-poc/`: Original Shielded Pool, Circuits & POC Tooling
 - **On-chain (`contracts/privacy-pool/`):** Modular `PrivacyPool` router (holds all storage via `PrivacyPoolStorage` and all pooled ERC-20 balances) delegating via `onlyDelegatecall` to `ShieldModule`, `TransactModule`, `MerkleModule`, and `VerifierModule`.
 - **Periphery & yield (`contracts/`):** `ArmadaYieldAdapter` (direct on-chain `lendAndShield`/`redeemAndShield` via `adaptContract`/`adaptParams` + fee-exempt privileged re-shielding), `GaslessShieldWrapper` (EIP-2612 permit + EIP-712 `ShieldIntent`), `ArmadaFeeModule`, governance, and crowdfund.
-- **Circuits (`armada-circuits/src/operations/Transact.circom`):** Groth16 BN254 circuit proving note ownership, Merkle inclusion, nullifier derivation, value conservation (`< 2^120`), distinct inputs, and EdDSA authorization.
+- **Circuits (`armada-circuits/src/operations/Transact.circom`):** Legacy copy of the Groth16 BN254 `Transact` circuit (superseded for active Nitro/owned development by the standalone `armada-circuits/` repo).
 - **TS POC glue (`lib/sdk/`, `relayer/`):** Wrapper around `@railgun-community/engine` and `@armada/sdk` plus local POC relayer.
+
+### `armada-circuits/`: Production Groth16 BN254 Circuits & Ceremony Tooling
+- **Pool circuits (`src/operations/`):** `Transact.circom` (plain shielded spends proving note ownership, depth-16 Poseidon Merkle inclusion, nullifier derivation, `< 2^120` value conservation, distinct inputs, and BabyJubJub EdDSA authorization) and `TransactOwned.circom` (contract-owned note spends replacing `mpk`/EdDSA with `ownerField = uint256(uint160(owner))` and `transcriptHash`, used by `PoolSol.transactOwned` and `AdjudicatorSol`).
+- **Additional circuits (`src/operations/`, `src/lib/`):** Hidden-balance `Ledger.circom`, reusable `merkle.circom`, `game-template.circom`, and `Battleship.circom`, with per-shape entry points under `src/main/` (including `*_owned.circom` shapes).
+- **Build, test & ceremony (`scripts/`, `tests/`, `docs/`):** Deterministic compilation (`npm run compile`), dev ptau/zkey setup (`npm run setup:dev`, unsafe for production), differential/negative tests (`npm test`), and trusted-setup ceremony scripts (`scripts/ceremony/`).
 
 ### `armada-lean/`: Abstract Lean 4.35 Protocol Specifications & Proofs
 - **Layout-free security model (`ArmadaLean/`):** Symbolic Dolev-Yao Poseidon/Keccak model (`Poseidon.lean`), `Transact`/`TransactOwned` circuit soundness (`RangeCheck`, `ValueConservation`, `Nullifier`, `Merkle`), shielded-pool custody and nullifier safety (`Pool.lean`, `PoolOwned.lean`, `PoolSafety.lean`, `Fee.lean`), yield vault rounding bounds (`Yield/Vault.lean`), FROST-only `HubCustodian.lean`, ForceMove/Nitro/SATP channels (`Nitro/Safety.lean`, `Nitro/Liveness.lean`), and the composed note-native adjudicator (`ArmadaNitro.lean`).
@@ -138,7 +148,7 @@ Use the root [`Makefile`](Makefile) shortcuts or run directly inside each siblin
 
 Consult `armada-nitro/docs/FEATURE_TEST_STATUS.md` before trusting any script in `armada-nitro/`:
 - **Do NOT use legacy pre-Charter harnesses in `armada-nitro/`:** `stack/stacks/armada-nitro` (Anvil stack), 11 legacy compose jobs (`armada-nitro-e2e`, `armada-custodian-e2e`, `armada-watchtower-scenario`, `R2-*`, etc.), 3 gate helpers, and 18 old check scripts still reference deleted pre-Charter Solidity contracts and fail if run. Use `forge test` on `armada-nitro/test/*Sol.t.sol` (Tier 2) or the two Charter PoS gates (`armada-sol-scenario`, `armada-charter-lifecycle`).
-- **`cerc-armada-nitro-env/build.sh`:** Requires `ARMADA_CIRCUITS_OWNED_DIR` to be overridden if building the fixturenet env container.
+- **`cerc-armada-nitro-env/build.sh`:** Requires `ARMADA_CIRCUITS_OWNED_DIR` to be overridden (e.g. pointing to the sibling `armada-circuits/` checkout) if building the fixturenet env container.
 - **Dev/testnet-only security caveats:**
   1. `Groth16Verifier.sol` (BN254) is strictly dev/testnet-only pending the post-quantum STARK swap.
   2. `armada-nitro/tools/frost-signer/src/lib.rs` uses a hardcoded Round-1 nonce seed (`0x6e69_7472_6f72_6169`), which is safe for deterministic fixtures only and **never** for production keys.
@@ -150,7 +160,7 @@ Consult `armada-nitro/docs/FEATURE_TEST_STATUS.md` before trusting any script in
 
 ## 7. Guidelines for Agents Working in This Workspace
 
-1. **Check the repo boundary before editing:** When editing inside `armada-poc/`, `armada-lean/`, `armada-charter/`, `armada-laconic-mono/`, `armada-nitro/`, or `armada-client/`, read and respect that repo's own `AGENTS.md` / `CLAUDE.md` (note: `armada-lean`, `armada-charter`, and `armada-laconic-mono` operate under exophial doctrine in `.claude/doctrine/`). Never edit vendored Solidity files directly in `armada-nitro/env/armada-sol/` if preparing upstream changes; edit their Charter sources in `armada-laconic-mono/armada-sol/`. Never commit or push upstream without explicit user confirmation.
+1. **Check the repo boundary before editing:** When editing inside `armada-poc/`, `armada-circuits/`, `armada-lean/`, `armada-charter/`, `armada-laconic-mono/`, `armada-nitro/`, or `armada-client/`, read and respect that repo's own `AGENTS.md` / `CLAUDE.md` (note: `armada-circuits`, `armada-lean`, `armada-charter`, and `armada-laconic-mono` operate under exophial doctrine in `.claude/doctrine/`). Never edit vendored Solidity files directly in `armada-nitro/env/armada-sol/` if preparing upstream changes; edit their Charter sources in `armada-laconic-mono/armada-sol/`. Never commit or push upstream without explicit user confirmation.
 2. **Use Foundry `-vvvv` traces for Nitro exploration:** Prefer running targeted tests in `armada-nitro/test/*Sol.t.sol` (e.g. `make trace-charter`) to verify exact contract interactions instead of guessing.
 3. **Keep `AGENTS.md` concise:** Put detailed symbol tables, file/line indices, and diagram specs in `docs/PROTOCOL_MAP.md` rather than bloating this root file.
 4. **No em-dashes:** Avoid em-dashes (`U+2014`) in repo docs, comments, and prose; use colons, semicolons, commas, parentheses, or plain hyphens instead.
